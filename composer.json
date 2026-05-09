@@ -27,5 +27,10 @@
         "illuminate/support": "^10.0 || ^11.0 || ^12.0 || ^13.0",
         "laravel/octane": "^2.3",
         "perftools/php-profiler": "^1.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Xhgui\\Profiler\\Laravel\\": "src/"
+        }
     }
 }
