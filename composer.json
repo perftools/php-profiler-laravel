@@ -20,6 +20,7 @@
         "sort-packages": true
     },
     "require": {
-        "php": "^8.2"
+        "php": "^8.2",
+        "perftools/php-profiler": "^1.4"
     }
 }
