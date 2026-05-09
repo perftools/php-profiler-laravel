@@ -1,0 +1,25 @@
+{
+    "name": "perftools/php-profiler-laravel",
+    "description": "Laravel Octane bridge for perftools/php-profiler",
+    "type": "library",
+    "keywords": [
+        "laravel",
+        "octane",
+        "profiler",
+        "xhgui",
+        "xhprof"
+    ],
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "Elan Ruusamäe",
+            "email": "glen@delfi.ee"
+        }
+    ],
+    "config": {
+        "sort-packages": true
+    },
+    "require": {
+        "php": "^8.2"
+    }
+}
