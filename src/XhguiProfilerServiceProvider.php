@@ -59,19 +59,16 @@ class XhguiProfilerServiceProvider extends ServiceProvider
         $config = $sandbox['config']->get('xhgui', []);
 
         if (! ($config['enabled'] ?? false)) {
+            $this->recoverStaleWorkerProfilerIfResolved();
+
             return;
         }
 
-        $state = $this->octaneRequestContextState($sandbox);
-        $state->activate($request, $_ENV);
-
         try {
-            $profiler = $this->newProfiler($config, $sandbox);
-            $profiler->enable();
+            $profiler = $this->workerProfilerManager()->startRequest($config, $request);
             $sandbox->instance(Profiler::class, $profiler);
         } catch (Throwable $e) {
             Log::error('Xhgui profiler initialization failed', ['exception' => $e]);
-            $state->clear();
         }
     }
 
@@ -82,24 +79,25 @@ class XhguiProfilerServiceProvider extends ServiceProvider
                 return;
             }
 
-            $sandbox->make(Profiler::class)->stop();
+            $this->workerProfilerManager()->stopRequest();
         } catch (Throwable $e) {
             Log::error('Xhgui profiler stop failed', ['exception' => $e]);
         } finally {
             $sandbox->forgetInstance(Profiler::class);
-            $this->octaneRequestContextState($sandbox)->clear();
         }
     }
 
-    private function octaneRequestContextState(Application $sandbox): OctaneRequestContextState
+    private function workerProfilerManager(): OctaneWorkerProfilerManager
     {
-        return $sandbox->make(OctaneRequestContextState::class);
+        return $this->app->make(OctaneWorkerProfilerManager::class);
     }
 
-    private function newProfiler(array $config, Application $sandbox): Profiler
+    private function recoverStaleWorkerProfilerIfResolved(): void
     {
-        $config['profiler.request_context_provider'] = $sandbox->make(OctaneRequestContextProvider::class);
+        if (! $this->app->resolved(OctaneWorkerProfilerManager::class)) {
+            return;
+        }
 
-        return new Profiler($config);
+        $this->workerProfilerManager()->recoverStaleStateIfRunning();
     }
 }
