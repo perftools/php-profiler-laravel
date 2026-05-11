@@ -10,7 +10,7 @@ use Xhgui\Profiler\Laravel\XhguiProfilerServiceProvider;
 
 final class XhguiProfilerServiceProviderTest extends TestCase
 {
-    public function testBootRegistersOctaneRequestLifecycleListeners(): void
+    public function test_boot_registers_octane_request_lifecycle_listeners(): void
     {
         $provider = new XhguiProfilerServiceProvider($this->app);
         $listeners = [];
