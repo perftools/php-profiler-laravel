@@ -16,4 +16,9 @@ return [
         // Appends jsonlines formatted data to this path
         'filename' => env('XHGUI_SAVE_FILE', storage_path('logs/xhgui/profile.jsonl')),
     ],
+
+    'profiler.exclude-env' => [
+        // This would always be there for Laravel Octane, so useless
+        'APP_RUNNING_IN_CONSOLE',
+    ],
 ];
