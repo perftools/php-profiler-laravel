@@ -44,6 +44,8 @@
         }
     },
     "scripts": {
+        "lint": "@php vendor/bin/pint",
+        "lint:check": "@php vendor/bin/pint --test",
         "test": "@php vendor/bin/phpunit"
     },
     "extra": {
