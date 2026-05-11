@@ -32,5 +32,12 @@
         "psr-4": {
             "Xhgui\\Profiler\\Laravel\\": "src/"
         }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Xhgui\\Profiler\\Laravel\\XhguiProfilerServiceProvider"
+            ]
+        }
     }
 }
