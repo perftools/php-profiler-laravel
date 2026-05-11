@@ -2,8 +2,8 @@
 
 namespace Xhgui\Profiler\Laravel;
 
-use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Events\Dispatcher;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Octane\Events\RequestReceived;
@@ -15,14 +15,14 @@ class XhguiProfilerServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__ . '/../config/xhgui.php', 'xhgui');
+        $this->mergeConfigFrom(__DIR__.'/../config/xhgui.php', 'xhgui');
     }
 
     public function boot(Dispatcher $events): void
     {
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__ . '/../config/xhgui.php' => config_path('xhgui.php'),
+                __DIR__.'/../config/xhgui.php' => config_path('xhgui.php'),
             ], 'xhgui-config');
         }
 
@@ -39,7 +39,7 @@ class XhguiProfilerServiceProvider extends ServiceProvider
     {
         $config = $sandbox['config']->get('xhgui', []);
 
-        if (!($config['enabled'] ?? false)) {
+        if (! ($config['enabled'] ?? false)) {
             return;
         }
 
@@ -54,7 +54,7 @@ class XhguiProfilerServiceProvider extends ServiceProvider
 
     private function stopProfiling(Application $sandbox): void
     {
-        if (!$sandbox->bound(Profiler::class)) {
+        if (! $sandbox->bound(Profiler::class)) {
             return;
         }
 
