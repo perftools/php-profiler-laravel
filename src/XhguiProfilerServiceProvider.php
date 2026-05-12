@@ -12,6 +12,7 @@ use Laravel\Octane\Events\RequestTerminated;
 use Throwable;
 use Xhgui\Profiler\Laravel\Octane\OctaneRequestContextProvider;
 use Xhgui\Profiler\Laravel\Octane\OctaneRequestContextState;
+use Xhgui\Profiler\Laravel\Octane\OctaneWorkerProfilerManager;
 use Xhgui\Profiler\Profiler;
 
 class XhguiProfilerServiceProvider extends ServiceProvider
@@ -26,6 +27,13 @@ class XhguiProfilerServiceProvider extends ServiceProvider
 
         $this->app->singleton(OctaneRequestContextProvider::class, static function (Application $app): OctaneRequestContextProvider {
             return new OctaneRequestContextProvider($app->make(OctaneRequestContextState::class));
+        });
+
+        $this->app->singleton(OctaneWorkerProfilerManager::class, static function (Application $app): OctaneWorkerProfilerManager {
+            return new OctaneWorkerProfilerManager(
+                $app->make(OctaneRequestContextState::class),
+                $app->make(OctaneRequestContextProvider::class),
+            );
         });
     }
 
