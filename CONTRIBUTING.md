@@ -29,6 +29,10 @@ composer test
   profiling.
 - Request context is captured from the current Octane request before profiler
   initialization.
+- Worker profilers are reused for the lifetime of an Octane worker unless
+  stale-state recovery rebuilds them.
+- Profiler config changes require an Octane worker restart before they take
+  effect.
 - Custom request-context providers are unsupported in this package and are
   silently overridden.
 - Startup failures are logged as `Xhgui profiler initialization failed`.
