@@ -9,10 +9,11 @@ use Laravel\Octane\Events\RequestReceived;
 use Laravel\Octane\Events\RequestTerminated;
 use ReflectionMethod;
 use ReflectionProperty;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
+use Xhgui\Profiler\Laravel\Exception\LaravelProfilerException;
 use Xhgui\Profiler\Laravel\Octane\OctaneRequestContextProvider;
 use Xhgui\Profiler\Laravel\Octane\OctaneRequestContextState;
+use Xhgui\Profiler\Laravel\Octane\OctaneWorkerProfilerManager;
 use Xhgui\Profiler\Laravel\XhguiProfilerServiceProvider;
 use Xhgui\Profiler\Profiler;
 
@@ -43,24 +44,21 @@ final class XhguiProfilerServiceProviderTest extends TestCase
     public function test_request_received_listener_activates_request_context_state(): void
     {
         $provider = $this->newRegisteredProvider();
+        $this->app->instance(OctaneWorkerProfilerManager::class, $this->newWorkerProfilerManager());
         $listeners = $this->captureListeners($provider);
         $receivedListener = $listeners[RequestReceived::class];
         $request = Request::create('/hello?foo=bar', 'GET');
         $sandbox = clone $this->app;
-        $capturedRequestUri = null;
-
-        $sandbox->bind(OctaneRequestContextProvider::class, function ($app) use (&$capturedRequestUri) {
-            $capturedRequestUri = $app->make(OctaneRequestContextState::class)->requestUri();
-            throw new RuntimeException('force deterministic profiler init failure');
-        });
         $sandbox['config']->set('xhgui.enabled', true);
 
         $receivedListener(new RequestReceived($this->app, $sandbox, $request));
 
-        $this->assertSame('/hello?foo=bar', $capturedRequestUri);
+        $this->assertSame('/hello?foo=bar', $this->app->make(OctaneRequestContextState::class)->requestUri());
 
         $baseState = $this->app->make(OctaneRequestContextState::class);
-        $this->expectException(RuntimeException::class);
+        $this->app->make(OctaneWorkerProfilerManager::class)->stopRequest();
+
+        $this->expectException(LaravelProfilerException::class);
         $this->expectExceptionMessage('Octane request context is not active.');
         $baseState->requestUri();
     }
@@ -68,26 +66,33 @@ final class XhguiProfilerServiceProviderTest extends TestCase
     public function test_request_terminated_listener_clears_request_context_state(): void
     {
         $provider = $this->newRegisteredProvider();
+        $this->app->instance(OctaneWorkerProfilerManager::class, $this->newWorkerProfilerManager());
         $listeners = $this->captureListeners($provider);
+        $receivedListener = $listeners[RequestReceived::class];
         $terminatedListener = $listeners[RequestTerminated::class];
         $request = Request::create('/hello?foo=bar', 'GET');
         $state = $this->app->make(OctaneRequestContextState::class);
-        $state->activate($request, ['APP_ENV' => 'testing']);
+        $sandbox = clone $this->app;
+        $sandbox['config']->set('xhgui.enabled', true);
 
-        $terminatedListener(new RequestTerminated($this->app, $this->app, $request, new Response));
+        $receivedListener(new RequestReceived($this->app, $sandbox, $request));
 
-        $this->expectException(RuntimeException::class);
+        $terminatedListener(new RequestTerminated($this->app, $sandbox, $request, new Response));
+
+        $this->expectException(LaravelProfilerException::class);
         $this->expectExceptionMessage('Octane request context is not active.');
         $state->requestUri();
     }
 
     public function test_new_profiler_configures_request_context_provider(): void
     {
-        $provider = $this->newRegisteredProvider();
-        $method = new ReflectionMethod(XhguiProfilerServiceProvider::class, 'newProfiler');
+        $this->newRegisteredProvider();
+        $method = new ReflectionMethod(OctaneWorkerProfilerManager::class, 'createProfiler');
+        $method->setAccessible(true);
+        $manager = $this->app->make(OctaneWorkerProfilerManager::class);
 
         /** @var Profiler $profiler */
-        $profiler = $method->invoke($provider, ['enabled' => true], $this->app);
+        $profiler = $method->invoke($manager, ['enabled' => true]);
 
         $configProperty = new ReflectionProperty(Profiler::class, 'config');
         $config = $configProperty->getValue($profiler);
@@ -103,6 +108,29 @@ final class XhguiProfilerServiceProviderTest extends TestCase
         $provider->register();
 
         return $provider;
+    }
+
+    private function newWorkerProfilerManager(): OctaneWorkerProfilerManager
+    {
+        $state = $this->app->make(OctaneRequestContextState::class);
+        $provider = $this->app->make(OctaneRequestContextProvider::class);
+        $profiler = $this->newManagedProfiler($provider);
+
+        return new class($state, $provider, $profiler) extends OctaneWorkerProfilerManager
+        {
+            public function __construct(
+                OctaneRequestContextState $state,
+                OctaneRequestContextProvider $provider,
+                private readonly Profiler $profiler,
+            ) {
+                parent::__construct($state, $provider);
+            }
+
+            protected function createProfiler(array $config): Profiler
+            {
+                return $this->profiler;
+            }
+        };
     }
 
     /**
