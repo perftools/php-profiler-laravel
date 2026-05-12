@@ -18,6 +18,8 @@ return [
     ],
 
     'profiler.exclude-env' => [
+        // Don't leak APP_KEY
+        'APP_KEY',
         // This would always be there for Laravel Octane, so useless
         'APP_RUNNING_IN_CONSOLE',
     ],
