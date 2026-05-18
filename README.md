@@ -81,6 +81,10 @@ The package ignores it. Laravel Octane integration always injects its own
 `OctaneRequestContextProvider` so request context is captured from the current
 Octane request.
 
+Under Octane, profiler configuration is treated as static for the lifetime of a
+worker. Restart Octane workers after changing `config/xhgui.php` for new
+profiler settings to take effect.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for local development setup and
